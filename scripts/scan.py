@@ -71,12 +71,16 @@ LINE_SIGNALS = [
     ("OBS-01", "low", re.compile(r"(console\.(log|info|warn|error)|logger?\.(info|debug|warn|error)|log\.(info|debug|"
                                  r"warn|error)|print)\(.*\b(prompt|completion|raw|messages|response\.text|stdout)\b"),
      "prompt/response content in logs: PII and size risk", True),
-    ("ARC-02", "low", re.compile(r"""['"](claude-[a-z0-9.-]+|gpt-[a-z0-9.-]+|o[134](-mini|-pro)?|"""
-                                 r"""gemini-[a-z0-9.-]+|mistral-[a-z0-9.-]+|llama-?[0-9][a-z0-9.-]*)['"]"""),
+    ("ARC-02", "low", re.compile(r"""['"]((claude|gemini|mistral)-[a-z0-9.-]*\d[a-z0-9.-]*|gpt-[a-z0-9.-]+|"""
+                                 r"""o[134](-mini|-pro)?|llama-?[0-9][a-z0-9.-]*)['"]"""),
      "hardcoded model id: move to config", False),
 ]
 # SEC-01 only on lines that build prompt text: a prompt-ish assignment or a bare string fragment
 PROMPT_LINE = re.compile(r"\b\w*(prompt|system|instruction|content|messages?|query)\w*\s*(\+=|=|:)|^\s*[`'\"]|^\s*f[\"']", re.I)
+# model id read from env/config with a literal default is already configurable
+CONFIG_LINE = re.compile(r"environ|getenv|process\.env|@Value|ENV\[|config\.get|settings\.", re.I)
+# shell=True with a constant command string: no model output can reach it
+LITERAL_SHELL = re.compile(r"""\(\s*["'][^"'{}$%+]*["']\s*,\s*shell\s*=\s*True""")
 NOT_PROMPT = re.compile(r"\b(log|logger|logToFile|console|print|throw|raise|error|err)\b", re.I)
 
 # --- file-level absence checks (only files with a real call, not just imports) ---
@@ -167,7 +171,9 @@ def scan(root: Path, diff: str | None = None) -> dict:
                     continue
                 if rule == "SEC-01" and (not PROMPT_LINE.search(line) or NOT_PROMPT.search(line)):
                     continue
-                if rule == "ARC-02" and path.suffix in {".html", ".md"}:
+                if rule == "ARC-02" and (path.suffix in {".html", ".md"} or CONFIG_LINE.search(line)):
+                    continue
+                if rule == "SEC-03" and LITERAL_SHELL.search(line):
                     continue
                 if rx.search(line):
                     n = per_rule[(rule, msg)] = per_rule.get((rule, msg), 0) + 1

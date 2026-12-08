@@ -27,6 +27,11 @@ def run(c):
     while True:
         r = c.chat.completions.create(model=M, messages=[], max_tokens=100, timeout=30)
 """)
+    (r / "src/fp.py").write_text("""import anthropic
+LOCK = "claude-lock.json"
+MODEL = os.environ.get("MODEL", "claude-sonnet-5-5")
+subprocess.run("pkill Xvfb", shell=True)
+""")
     (r / "src/view.html").write_text("<script>el.innerHTML = reply;</script>\n<p>claude-sonnet-5-5</p>")
     (r / "src/cli.sh").write_text("copilot -p \"$x\" --yolo\nclaude -p \"$(cat p.md)\"\n")
     (r / "node_modules/x/i.js").write_text("client.messages.create({})")
@@ -34,7 +39,7 @@ def run(c):
     md = to_markdown(rep)
 
 files = {c["file"] for c in rep["call_sites"]}
-assert files == {"src/llm.js", "src/agent.py", "src/cli.sh"}, files  # node_modules skipped
+assert files == {"src/llm.js", "src/agent.py", "src/cli.sh", "src/fp.py"}, files  # node_modules skipped
 rules = {(s["rule"], s["file"]) for s in rep["signals"]}
 assert ("SEC-05", "src/llm.js") in rules
 assert FAKE_KEY not in md and "REDACTED" in md, "secrets must be redacted"
@@ -45,6 +50,7 @@ assert ("REL-06", "src/agent.py") in rules
 assert ("SEC-03", "src/view.html") in rules
 assert ("SEC-04", "src/cli.sh") in rules
 assert ("ARC-02", "src/llm.js") in rules and ("ARC-02", "src/view.html") not in rules
+assert not any(s["file"] == "src/fp.py" for s in rep["signals"]), [s for s in rep["signals"] if s["file"] == "src/fp.py"]
 checks = {(c["rule"], c["file"]) for c in rep["file_checks"]}
 assert ("REL-01", "src/llm.js") in checks and ("COST-02", "src/llm.js") in checks
 assert ("REL-01", "src/agent.py") not in checks and ("COST-02", "src/agent.py") not in checks
