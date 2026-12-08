@@ -11,7 +11,7 @@ Works with any stack: the scanner is regex-based Python (stdlib only) and recogn
 Claude Code (personal skill):
 
 ```bash
-git clone https://github.com/<you>/ai-code-review ~/src/ai-code-review
+git clone https://github.com/edsonsousa/ai-code-review ~/src/ai-code-review
 ln -s ~/src/ai-code-review ~/.claude/skills/ai-code-review
 ```
 
