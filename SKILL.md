@@ -1,14 +1,19 @@
 ---
 name: ai-code-review
-description: Reviews code that calls LLMs or AI models (Anthropic, OpenAI, Gemini, local models, agent CLIs, LangChain, Spring AI, MCP, RAG, agents) and lists problems with concrete fixes across security (prompt injection, excessive agency, output handling, secrets), reliability (timeouts, retries, structured output, agent loop limits), cost and latency (model choice, max_tokens, prompt caching, batching, quotas), observability and evaluation. Use when the user types /ai-code-review, asks to review or audit AI/LLM/agent code, or right after writing or changing code that calls a model (diff mode).
+description: Reviews code that calls LLMs or AI models (Anthropic, OpenAI, Gemini, local models, agent CLIs, LangChain, Spring AI, MCP, RAG, agents) and reports problems with concrete fixes plus improvements (best practices worth adopting) across security (prompt injection, excessive agency, output handling, secrets), reliability (timeouts, retries, structured output, agent loop limits), cost and latency (model choice, max_tokens, prompt caching, batching, quotas), observability and evaluation. Use when the user types /ai-code-review, asks to review or audit AI/LLM/agent code, or right after writing or changing code that calls a model (diff mode).
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # AI code review
 
-Review code that calls models and report problems with suggested fixes. **Review only**: do not change code unless the user asks after reading the report.
+Review code that calls models and report two things:
+
+- **Problems**: something wrong now (risk, defect, waste), each with a concrete fix.
+- **Improvements**: the code works, but adopting a current best practice would pay off (quality, cost, latency, safety margin, maintainability).
+
+**Review only**: do not change code unless the user asks after reading the report.
 
 Files (`SKILL_DIR` = directory of this file; resolve symlinks):
 - `scripts/scan.py` — stdlib scanner: model call sites and risk hints. Read-only.
@@ -64,7 +69,16 @@ Look beyond the scanner. It cannot see:
 - destructive tools without approval (SEC-04), confused deputy / token passthrough in MCP (SEC-08);
 - ignored `stop_reason` / truncation (REL-04), fallback that changes permissions (REL-05);
 - cache-breaking prompt order (COST-03), context bloat (COST-04), wrong model for the task (COST-01);
-- missing feedback capture (OBS-04), judge without calibration (EVAL-03).
+- missing feedback capture (OBS-04), judge without calibration (EVAL-03);
+- model output used as fact without grounding or checks (REL-09).
+
+### 4b. Look for improvements
+
+Go through the checklist again asking, per area: *what current best practice does this code not use yet, and would it pay off here?* Typical ones: native structured outputs, prompt caching, model routing, batch API, streaming, reasoning budget per task, a single gateway, prompt versioning, tracing, an eval set in CI, shadow/A-B runs before switching models, sources and undo in the UI.
+
+Problem or improvement? A **problem** causes risk or harm today (missing timeout on a user path, injection into a model with tools). An **improvement** is an opportunity where nothing is broken (works, but caching would cut cost ~50%). The same rule can produce either; never report the same issue as both.
+
+Only report improvements that fit this codebase and its stage (a weekend prototype does not need OpenTelemetry). For each: rule ID, where it applies, the expected benefit (concrete where possible: cost, latency, quality, risk), **impact** high/medium/low and **effort** S/M/L. Order by impact, then lowest effort. At most 10; say "no improvements worth the effort" in an area rather than padding.
 
 ### 5. Classify and write
 
@@ -72,7 +86,7 @@ Look beyond the scanner. It cannot see:
 - One finding per problem; list all locations. Each finding: severity, rule ID, `file:line`, the problem with its concrete impact, and a specific fix (name the API option, library or pattern).
 - Critical/high findings get a failure scenario (input → wrong outcome) and a short fix sketch.
 - Redact secrets: never reproduce a key, token or personal data in the report.
-- Full mode: fill `assets/report-template.md`, save to `docs/ai-review-YYYY-MM-DD.md` (create `docs/` if missing; add `-2` if the file exists). Diff mode: same findings table in chat.
+- Full mode: fill `assets/report-template.md`, save to `docs/ai-review-YYYY-MM-DD.md` (create `docs/` if missing; add `-2` if the file exists). Diff mode: same problems and improvements tables in chat (improvements only for the changed code).
 
 ### 6. Verify (required)
 
@@ -83,11 +97,12 @@ Run the checklist below before answering. Fix the report until every item holds;
 - [ ] Scanner ran (or the reason it could not is stated).
 - [ ] Every call site in the scanner inventory, plus wrappers found by hand, was traced end to end.
 - [ ] Every scanner hint is either a confirmed finding or listed under "Scanner hints dismissed" (full mode).
-- [ ] Every finding has severity, a rule ID that exists in `references/checklist.md`, `file:line`, impact and a concrete fix.
+- [ ] Every problem has severity, a rule ID that exists in `references/checklist.md`, `file:line`, impact and a concrete fix.
 - [ ] Findings are sorted by severity; duplicates merged.
-- [ ] SEC, REL, COST, OBS and EVAL each appear in Coverage with findings or "no findings".
+- [ ] SEC, REL, COST, OBS and EVAL each appear in Coverage with problems/improvements or "none".
+- [ ] Improvements section present: each has rule ID, location, benefit, impact and effort; none duplicates a problem; at most 10.
 - [ ] Critical/high findings have a failure scenario.
 - [ ] No secret, token or personal data appears in the report.
 - [ ] Full mode: report saved at `docs/ai-review-YYYY-MM-DD.md`; compared with the previous report if one exists.
 - [ ] No code was changed.
-- [ ] Chat summary: counts per severity, the top 3 findings, the report path, and an offer to apply fixes.
+- [ ] Chat summary: problem counts per severity, the top 3 problems, the top 3 improvements, the report path, and an offer to apply fixes or improvements.

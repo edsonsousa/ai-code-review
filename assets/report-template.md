@@ -12,11 +12,13 @@
 |---|---|---|---|
 | {n} | {n} | {n} | {n} |
 
-{2–4 sentences: the most important risks and the first thing to fix.}
+Improvements: {n} ({n} high impact).
 
-## Findings
+{2–4 sentences: the most important risks, the first thing to fix, and the improvement with the best payoff.}
 
-Sorted by severity, then area. One row per problem; the same problem in several places is one finding listing all locations.
+## Problems
+
+Something wrong now. Sorted by severity, then area. One row per problem; the same problem in several places is one row listing all locations.
 
 | # | Sev | Rule | Location | Problem | Suggested fix |
 |---|---|---|---|---|---|
@@ -24,7 +26,7 @@ Sorted by severity, then area. One row per problem; the same problem in several 
 
 ### Details
 
-Only for critical/high findings that need more than one row: the failure scenario (input → wrong outcome) and a short code sketch of the fix.
+Only for critical/high problems that need more than one row: the failure scenario (input → wrong outcome) and a short code sketch of the fix.
 
 #### 1. {title}
 {scenario}
@@ -33,18 +35,26 @@ Only for critical/high findings that need more than one row: the failure scenari
 {fix sketch}
 ```
 
+## Improvements
+
+Nothing broken, but adopting the practice pays off. Sorted by impact, then lowest effort. At most 10.
+
+| # | Impact | Effort | Rule | Where | Improvement | Expected benefit |
+|---|---|---|---|---|---|---|
+| 1 | high | S | COST-03 | `src/gateway.ts` | {practice to adopt and how} | {concrete gain: e.g. ~50% input cost on repeated system prompt} |
+
 ## Coverage
 
-Each priority area must be listed, with "no findings" when clean.
+Each priority area must be listed, with "none" when clean.
 
-| Area | Result |
-|---|---|
-| SEC Security | {n findings / no findings} |
-| REL Reliability | … |
-| COST Cost & latency | … |
-| OBS Observability | … |
-| EVAL Evaluation & tests | … |
-| PRM / ARC (secondary) | … |
+| Area | Problems | Improvements |
+|---|---|---|
+| SEC Security | {n / none} | {n / none} |
+| REL Reliability | … | … |
+| COST Cost & latency | … | … |
+| OBS Observability | … | … |
+| EVAL Evaluation & tests | … | … |
+| PRM / ARC (secondary) | … | … |
 
 ## Scanner hints dismissed
 

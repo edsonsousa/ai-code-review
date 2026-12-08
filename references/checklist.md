@@ -4,7 +4,19 @@ One rule per line item. Every finding in a report cites one of these IDs.
 `Ch.N` = chapter of *AI Engineering* (Chip Huyen, 2024). `LLMxx` = OWASP Top 10 for LLM Applications 2025.
 `ASIxx` = OWASP Top 10 for Agentic Applications 2026. Areas marked **priority** must always appear in the report.
 
-## Severity
+## Problems and improvements
+
+Each rule is a best practice. When the code violates it in a way that causes risk or harm now, report a **problem** (with severity). When the code works but adopting the practice would pay off, report an **improvement** (with impact and effort). Never both for the same issue.
+
+| Improvement impact | Meaning |
+|---|---|
+| high | Clear gain on a main path: large cost/latency cut, quality jump, or removes a whole class of future problems. |
+| medium | Noticeable gain on some paths, or makes the next changes much safer. |
+| low | Nice to have. |
+
+Effort: **S** under a day, **M** a few days, **L** a week or more / needs design.
+
+## Severity (problems)
 
 | Level | Use when |
 |---|---|
@@ -45,6 +57,7 @@ Raise one level when the path is user-facing or multi-tenant; lower one level fo
 | REL-06 | Agent loop without bounds: no max steps, no token/cost budget, no wall-clock limit, no detection of repeated tool calls. | Max iterations, budget per run, timeout, loop detection, clean stop with partial result. | LLM10, ASI08, Ch.6 |
 | REL-07 | No client-side concurrency control: bursts hit provider rate limits; streaming errors mid-response not handled; background jobs lost on restart. | Concurrency limiter/queue; handle stream errors and partial output; persist job state. | Ch.9–10 |
 | REL-08 | Non-determinism where determinism is needed (classification, extraction, grading) and no tolerance for variance. | Low temperature for deterministic tasks; validate; run evals to measure variance; don't assume identical outputs. | Ch.2 |
+| REL-09 | Model output used as fact without grounding or checks: numbers, calculations, prices, dates, citations, domain facts (health, legal, finance) shown or stored as true. | Compute deterministic values in code (math, totals, unit conversions); ground answers in provided data and require sources; validate ranges and cross-check against reference data; let the model say "I don't know"; label generated content. | LLM09, Ch.2, Ch.4 |
 
 ## COST — Cost and latency (priority)
 
@@ -58,6 +71,7 @@ Raise one level when the path is user-facing or multi-tenant; lower one level fo
 | COST-06 | Interactive feature waits for the full response before showing anything. | Stream tokens to the UI (TTFT matters more than total time for chat); show progress for long jobs. | Ch.9 |
 | COST-07 | Unbounded consumption: public or per-user endpoints with no rate limit, quota or spend cap; no alert on spend. | Per-user/tenant rate limits and token budgets; max input size; spend alerts and hard caps. | LLM10 |
 | COST-08 | Repeated identical calls not cached; sequential calls that could run in parallel. | Exact-match cache for deterministic requests (keyed by prompt+model+params); parallelize independent steps. | Ch.9 |
+| COST-09 | Reasoning budget not matched to the task: extended thinking / high effort on simple steps, or none on hard multi-step reasoning. | Set thinking/effort per call type; measure quality vs cost with evals; cap thinking tokens. | Ch.2, Ch.9 |
 
 ## OBS — Observability (priority)
 
@@ -77,6 +91,7 @@ Raise one level when the path is user-facing or multi-tenant; lower one level fo
 | EVAL-02 | No eval set for AI features: prompt or model changes ship without measuring quality. | Small golden set per feature (start with 20–50 real cases incl. edge cases), automated scoring, run on every prompt/model change; track results over time. | Ch.3–4 |
 | EVAL-03 | LLM-as-judge used without a rubric, without checking agreement with humans, or with the same model judging itself; position bias in pairwise comparisons. | Explicit rubric/scale; calibrate on human-labeled samples; different/stronger judge; swap order in pairwise; log judge prompt version. | Ch.4 |
 | EVAL-04 | Security behavior never tested: no prompt-injection or jailbreak cases, no tests that tools refuse out-of-scope actions. | Add adversarial cases to the eval set and tests (direct + indirect injection, data exfiltration attempts). | LLM01, Ch.5 |
+| EVAL-05 | Model or prompt switched in production with no comparison: no side-by-side, shadow run or gradual rollout. | Run the eval set on old vs new; shadow traffic or A/B with a feature flag; keep a quick rollback. | Ch.3–4, Ch.10 |
 
 ## PRM — Prompt and context (secondary)
 

@@ -1,6 +1,9 @@
 # ai-code-review
 
-An [Agent Skill](https://agentskills.io) that reviews code calling LLMs and AI models, and lists problems with concrete fixes.
+An [Agent Skill](https://agentskills.io) that reviews code calling LLMs and AI models and reports:
+
+- **Problems** — something wrong now (risk, defect, waste), ranked by severity, each with a concrete fix.
+- **Improvements** — the code works, but adopting a current best practice would pay off, ranked by impact and effort.
 
 It covers security (prompt injection, excessive agency, unsafe output handling, secrets, MCP/tool supply chain), reliability (timeouts, retries, structured output, agent loop limits), cost and latency (model routing, `max_tokens`, prompt caching, batching, quotas), observability and evaluation. Rules are based on *AI Engineering* (Chip Huyen, 2024), updated with the OWASP Top 10 for LLM Applications 2025, the OWASP Top 10 for Agentic Applications 2026, MCP security guidance and the OpenTelemetry GenAI conventions. See [references/sources.md](references/sources.md).
 
@@ -29,7 +32,7 @@ Requires Python 3.10+ and `git` (diff mode).
 
 The agent also runs diff mode on its own after writing code that calls a model, if your agent picks the skill up from its description.
 
-The review never changes code. After reading the report, ask for the fixes you want.
+The review never changes code. After reading the report, ask for the fixes or improvements you want.
 
 ### Scanner on its own
 
@@ -43,7 +46,7 @@ The scanner lists model call sites and hints (possible injection points, unsafe 
 
 ## What it checks
 
-44 rules in 7 areas. Full details (typical fix, book chapter, OWASP refs) in [references/checklist.md](references/checklist.md).
+47 rules in 7 areas. Each rule is a best practice: violating it in a harmful way is a problem; not using it where it would pay off is an improvement. Full details (typical fix, book chapter, OWASP refs) in [references/checklist.md](references/checklist.md).
 
 <details>
 <summary><b>SEC — Security</b> (11 rules)</summary>
@@ -62,7 +65,7 @@ The scanner lists model call sites and hints (possible injection points, unsafe 
 </details>
 
 <details>
-<summary><b>REL — Reliability</b> (8 rules)</summary>
+<summary><b>REL — Reliability</b> (9 rules)</summary>
 
 - REL-01 No timeout on model calls
 - REL-02 Missing or wrong retries (no backoff/jitter, retrying 4xx, non-idempotent side effects)
@@ -72,10 +75,11 @@ The scanner lists model call sites and hints (possible injection points, unsafe 
 - REL-06 Agent loop with no step, budget or time limit
 - REL-07 No concurrency control; stream errors and lost background jobs unhandled
 - REL-08 Non-determinism where determinism is needed
+- REL-09 Model output used as fact without grounding or checks (numbers, calculations, domain facts)
 </details>
 
 <details>
-<summary><b>COST — Cost and latency</b> (8 rules)</summary>
+<summary><b>COST — Cost and latency</b> (9 rules)</summary>
 
 - COST-01 Same large model for every task
 - COST-02 No output token limit
@@ -85,6 +89,7 @@ The scanner lists model call sites and hints (possible injection points, unsafe 
 - COST-06 Interactive feature not streaming
 - COST-07 No rate limit, quota or spend cap (unbounded consumption)
 - COST-08 Identical calls not cached; independent calls run sequentially
+- COST-09 Reasoning budget (thinking/effort) not matched to the task
 </details>
 
 <details>
@@ -98,12 +103,13 @@ The scanner lists model call sites and hints (possible injection points, unsafe 
 </details>
 
 <details>
-<summary><b>EVAL — Evaluation and tests</b> (4 rules)</summary>
+<summary><b>EVAL — Evaluation and tests</b> (5 rules)</summary>
 
 - EVAL-01 Tests call the real model, or no tests around model calls
 - EVAL-02 No eval set: prompt or model changes ship unmeasured
 - EVAL-03 LLM-as-judge without a rubric, human calibration or bias control
 - EVAL-04 No prompt-injection or out-of-scope tool cases in tests
+- EVAL-05 Model or prompt switched with no side-by-side, shadow run or gradual rollout
 </details>
 
 <details>
@@ -133,7 +139,7 @@ The scanner lists model call sites and hints (possible injection points, unsafe 
 5. It writes the report from [assets/report-template.md](assets/report-template.md).
 6. It runs the post-run checklist in [SKILL.md](SKILL.md) before answering.
 
-Severity: **critical** (exploitable now), **high** (likely incident / one precondition), **medium** (degrades reliability, cost or quality), **low** (hygiene). User-facing or multi-tenant paths go up one level; prototypes and admin tools go down one.
+Severity: **critical** (exploitable now), **high** (likely incident / one precondition), **medium** (degrades reliability, cost or quality), **low** (hygiene). User-facing or multi-tenant paths go up one level; prototypes and admin tools go down one. Improvements: **impact** high/medium/low and **effort** S (< 1 day), M (days), L (a week+), at most 10 per review.
 
 ## Repository layout
 
