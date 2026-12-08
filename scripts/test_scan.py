@@ -79,3 +79,8 @@ desc = re.search(r"^description: (.+)$", fm, re.M).group(1)
 assert name == "ai-code-review" and re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) and len(desc) <= 1024
 assert len((root / "SKILL.md").read_text().splitlines()) < 500
 print("ok: rules and frontmatter")
+
+# README rule list stays in sync with the checklist
+readme = set(re.findall(r"^- ((?:SEC|REL|COST|OBS|EVAL|PRM|ARC)-\d+) ", (root / "README.md").read_text(), re.M))
+assert readme == defined, f"README missing {defined - readme}, extra {readme - defined}"
+print("ok: README rules")

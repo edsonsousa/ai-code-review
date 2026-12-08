@@ -41,6 +41,89 @@ python3 scripts/scan.py path/to/repo --json      # for CI or diffing two runs
 
 The scanner lists model call sites and hints (possible injection points, unsafe sinks, missing timeouts/limits, repo-wide gaps such as no evals or no quotas). Hints are not findings: the agent confirms or dismisses each one by reading the code.
 
+## What it checks
+
+44 rules in 7 areas. Full details (typical fix, book chapter, OWASP refs) in [references/checklist.md](references/checklist.md).
+
+<details>
+<summary><b>SEC — Security</b> (11 rules)</summary>
+
+- SEC-01 User input concatenated into prompts (direct prompt injection)
+- SEC-02 Retrieved documents, web pages or tool results treated as instructions (indirect injection)
+- SEC-03 Model output reaching HTML, SQL, shell, eval or file paths unsanitized
+- SEC-04 Excessive agency: broad tools, no human approval, full-permission agent CLIs
+- SEC-05 Hardcoded API keys, keys in the browser, secrets in prompts
+- SEC-06 PII or other tenants' data sent to the model or logs; retrieval not filtered by tenant
+- SEC-07 Security that depends on the system prompt staying secret
+- SEC-08 Tool/MCP supply chain: unpinned servers, poisoned tool descriptions, token passthrough
+- SEC-09 Memory or vector store written from untrusted content (memory poisoning)
+- SEC-10 Model-generated code executed outside a sandbox
+- SEC-11 Unauthenticated inter-agent messages; failures cascading between agents
+</details>
+
+<details>
+<summary><b>REL — Reliability</b> (8 rules)</summary>
+
+- REL-01 No timeout on model calls
+- REL-02 Missing or wrong retries (no backoff/jitter, retrying 4xx, non-idempotent side effects)
+- REL-03 JSON scraped from free text with no schema validation
+- REL-04 `stop_reason` ignored: truncation and refusals treated as success
+- REL-05 No fallback, or fallback that silently changes model or permissions
+- REL-06 Agent loop with no step, budget or time limit
+- REL-07 No concurrency control; stream errors and lost background jobs unhandled
+- REL-08 Non-determinism where determinism is needed
+</details>
+
+<details>
+<summary><b>COST — Cost and latency</b> (8 rules)</summary>
+
+- COST-01 Same large model for every task
+- COST-02 No output token limit
+- COST-03 No prompt caching on a large repeated prefix, or a prefix that breaks the cache
+- COST-04 Context bloat: too much data sent, no token counting, no compaction
+- COST-05 Bulk work not using the batch API
+- COST-06 Interactive feature not streaming
+- COST-07 No rate limit, quota or spend cap (unbounded consumption)
+- COST-08 Identical calls not cached; independent calls run sequentially
+</details>
+
+<details>
+<summary><b>OBS — Observability</b> (5 rules)</summary>
+
+- OBS-01 Calls not logged with model, tokens, latency and cost, or logs full of PII
+- OBS-02 No tracing across chains and agent runs (OpenTelemetry GenAI)
+- OBS-03 Prompts not versioned
+- OBS-04 No user feedback captured and linked to the call
+- OBS-05 Agent actions and tool calls not audited
+</details>
+
+<details>
+<summary><b>EVAL — Evaluation and tests</b> (4 rules)</summary>
+
+- EVAL-01 Tests call the real model, or no tests around model calls
+- EVAL-02 No eval set: prompt or model changes ship unmeasured
+- EVAL-03 LLM-as-judge without a rubric, human calibration or bias control
+- EVAL-04 No prompt-injection or out-of-scope tool cases in tests
+</details>
+
+<details>
+<summary><b>PRM — Prompt and context</b> (4 rules)</summary>
+
+- PRM-01 Instructions, data and examples mixed; vague output contract
+- PRM-02 Prompts built by concatenation scattered across the code
+- PRM-03 Weak RAG: naive chunking, no hybrid search or reranking, no citations
+- PRM-04 Unclear or overlapping tool definitions
+</details>
+
+<details>
+<summary><b>ARC — Architecture</b> (4 rules)</summary>
+
+- ARC-01 No single gateway for model calls
+- ARC-02 Hardcoded model ids; no deprecation plan
+- ARC-03 Wrong technique (fine-tuning, RAG or agent where something simpler works)
+- ARC-04 No human-in-the-loop: no sources, edit or undo for uncertain or high-impact output
+</details>
+
 ## How it works
 
 1. `scripts/scan.py` builds the map of call sites and hints.
