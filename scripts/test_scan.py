@@ -87,9 +87,22 @@ assert len((root / "SKILL.md").read_text().splitlines()) < 500
 print("ok: rules and frontmatter")
 
 # README rule list stays in sync with the checklist
-readme = set(re.findall(r"^- ((?:SEC|REL|COST|OBS|EVAL|PRM|ARC)-\d+) ", (root / "README.md").read_text(), re.M))
+readme = set(re.findall(r"^- \[((?:SEC|REL|COST|OBS|EVAL|PRM|ARC)-\d+)\]", (root / "README.md").read_text(), re.M))
 assert readme == defined, f"README missing {defined - readme}, extra {readme - defined}"
 print("ok: README rules")
+
+# docs/rules has one section per checklist rule, and every README link hits a real anchor
+def slug(h):  # GitHub heading anchor
+    return re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-")
+anchors, documented = set(), set()
+for f in (root / "docs/rules").glob("*.md"):
+    for h in re.findall(r"^### (.+)$", f.read_text(), re.M):
+        anchors.add(f"docs/rules/{f.name}#{slug(h)}")
+        documented.add(h.split()[0])
+assert documented == defined, f"docs/rules missing {defined - documented}, extra {documented - defined}"
+links = set(re.findall(r"^- \[[A-Z]+-\d+\]\(([^)]+)\)", (root / "README.md").read_text(), re.M))
+assert links <= anchors, f"broken README links {links - anchors}"
+print("ok: docs/rules")
 rd = (root / "README.md").read_text()
 for area, n in re.findall(r"<b>([A-Z]+) — [^<]+</b> \((\d+) rules\)", rd):
     assert int(n) == sum(1 for d in defined if d.startswith(area + "-")), f"README count for {area}"
